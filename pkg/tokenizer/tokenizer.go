@@ -22,9 +22,10 @@ import (
 	"encoding/base64"
 	"fmt"
 	"hash/fnv"
-	"regexp"
 	"strings"
 	"sync"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/go-logr/logr"
 	"github.com/llm-d/llm-d-inference-sim/pkg/api"
@@ -70,9 +71,7 @@ type AnthropicRequest struct {
 	CountTokens bool
 }
 
-type baseTokenizer struct {
-	re *regexp.Regexp
-}
+type baseTokenizer struct{}
 
 // reverseMapCapacity bounds the detokenization reverse map. At roughly a
 // hundred bytes per entry the map stays within tens of MB when full.
@@ -127,14 +126,43 @@ func New(ctx context.Context, config *common.Configuration, logger logr.Logger) 
 }
 
 func newBaseTokenizer() baseTokenizer {
-	// Every rune must match to avoid silently dropping input text.
-	re := regexp.MustCompile(`(?:[^\p{L}\p{M}\p{N}]|[\p{L}\p{M}\p{N}_]+)[\s\p{Z}\v\x{0085}]*`)
-	return baseTokenizer{re: re}
+	return baseTokenizer{}
+}
+
+// splitWords splits s into simulated tokens. Every byte of s is in exactly
+// one token.
+func splitWords(s string) []string {
+	var tokens []string
+	for len(s) > 0 {
+		r, n := utf8.DecodeRuneInString(s)
+		if isWordRune(r) {
+			for n < len(s) {
+				r, size := utf8.DecodeRuneInString(s[n:])
+				if !isWordRune(r) && r != '_' {
+					break
+				}
+				n += size
+			}
+		}
+		for n < len(s) {
+			r, size := utf8.DecodeRuneInString(s[n:])
+			if !unicode.IsSpace(r) {
+				break
+			}
+			n += size
+		}
+		tokens = append(tokens, s[:n])
+		s = s[n:]
+	}
+	return tokens
+}
+
+func isWordRune(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsMark(r) || unicode.IsNumber(r)
 }
 
 func (bt *baseTokenizer) splitIntoTokens(input string, count int) []string {
-	// separate the given string into sub-strings simulating tokens
-	tokens := bt.re.FindAllString(input, -1)
+	tokens := splitWords(input)
 
 	// if tokens length is ok - return the textual tokens
 	if count == -1 || count == len(tokens) {

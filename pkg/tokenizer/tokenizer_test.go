@@ -506,7 +506,7 @@ var _ = Describe("tokenizer", func() {
 	Describe("splitIntoTokens", func() {
 		bt := newBaseTokenizer()
 		const text = "I hear it's very cold."
-		// Natural split produced by the regex — every entry includes any trailing
+		// Natural split: every entry includes any trailing
 		// whitespace, so joining the slice reproduces the original text exactly.
 		naturalTokens := []string{"I ", "hear ", "it", "'", "s ", "very ", "cold", "."}
 
