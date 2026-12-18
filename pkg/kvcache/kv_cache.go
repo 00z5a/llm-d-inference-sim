@@ -180,10 +180,10 @@ func (h *KVCacheHelper) OnTokenGenerated(req api.Request, outputTokens []uint32)
 
 	h.logger.V(logging.TRACE).Info("KV cache - appending new block", "request-id", req.GetRequestID())
 
-	allTokens := make([]uint32, 0, len(prompt)+len(outputTokens))
-	allTokens = append(allTokens, prompt...)
-	allTokens = append(allTokens, outputTokens...)
-	newTokens := allTokens[numCached*h.blockSize : (numCached+numNewBlocks)*h.blockSize]
+	from, to := numCached*h.blockSize, (numCached+numNewBlocks)*h.blockSize
+	newTokens := make([]uint32, 0, to-from)
+	newTokens = append(newTokens, prompt[min(from, len(prompt)):min(to, len(prompt))]...)
+	newTokens = append(newTokens, outputTokens[max(from-len(prompt), 0):max(to-len(prompt), 0)]...)
 
 	var extraFeatures []*kvblock.BlockExtraFeatures
 	mmFeatures := req.MMFeatures()

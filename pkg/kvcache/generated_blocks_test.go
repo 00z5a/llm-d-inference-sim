@@ -89,6 +89,20 @@ var _ = Describe("Generated blocks", func() {
 				salt:           `"tenant-c"`,
 				cached:         0,
 			},
+			{
+				requestTokens:  []uint32{1, 2, 3},
+				responseTokens: []uint32{4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17},
+				model:          "model-a",
+				salt:           `"tenant-d"`,
+				cached:         0,
+			},
+			{
+				requestTokens:  []uint32{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17},
+				responseTokens: []uint32{},
+				model:          "model-a",
+				salt:           `"tenant-d"`,
+				cached:         16,
+			},
 		}
 		for i, tc := range cases {
 			var req api.ChatCompletionsRequest
